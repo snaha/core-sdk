@@ -90,6 +90,23 @@ it('1. a revoked grantee re-adds the old ACT to the history and others accept th
   // The publisher lists the grantees of that history and bob is back.
   const grantees = await Act.getGrantees({ privateKey: publisher, history: forgedHistory, fetch: store.fetch })
   expect(grantees.map(grantee => grantee.toHex())).toContain(bob.publicKey().toHex())
+
+  // If the publisher then shares on that history, bob can read it again.
+  const newContent = await upload(store, 'shared after bob was revoked')
+  const shared = await Act.encryptReference({
+    privateKey: publisher,
+    reference: newContent,
+    history: forgedHistory,
+    fetch: store.fetch,
+  })
+  const bobReads = await Act.decryptReference({
+    privateKey: bob,
+    publisher: publisher.publicKey(),
+    reference: shared.reference,
+    history: forgedHistory,
+    fetch: store.fetch,
+  })
+  expect(bobReads.toHex()).toBe(newContent.toHex())
 })
 
 it('2. an encrypted reference can be pointed at other content without any key', async () => {
